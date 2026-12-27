@@ -15,7 +15,7 @@ permissions:
 jobs:
   n1-release:
     if: github.repository == 'Hotinosin/blbl' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,8 +25,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Set up Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Verify Android SDK
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
       - name: Build signed APK
         env:
           VERSION_NAME: ${{ inputs.version_name }}

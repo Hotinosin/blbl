@@ -16,8 +16,11 @@ android {
         return null
     }
 
+    val n1Build = project.findProperty("n1Build") == "true"
+
     defaultConfig {
-        applicationId = "blbl.cat3399"
+        applicationId = if (n1Build) "blbl.cat3399.n1" else "blbl.cat3399"
+        manifestPlaceholders["launcherAppLabel"] = if (n1Build) "Blbl N1" else "@string/app_name"
         minSdk = 21
         targetSdk = 36
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1

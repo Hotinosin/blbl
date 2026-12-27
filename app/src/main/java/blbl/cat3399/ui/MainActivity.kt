@@ -963,6 +963,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     }
 
     private fun maybeStartAutoUpdateCheck() {
+        if (ApkUpdater.isN1Build) return
         if (!BiliClient.prefs.disclaimerAccepted) return
         if (!BiliClient.prefs.autoUpdateCheckEnabled) return
         if (autoUpdateCheckStarted || autoUpdateCheckJob?.isActive == true) return

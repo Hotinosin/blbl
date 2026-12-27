@@ -18,7 +18,7 @@
         android:allowBackup="true"
         android:banner="@drawable/tv_banner"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${launcherAppLabel}"
         android:largeHeap="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
@@ -112,7 +112,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="${launcherAppLabel}"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:targetActivity=".ui.SplashDarkActivity">
             <intent-filter>
@@ -133,7 +133,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="${launcherAppLabel}"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:targetActivity=".ui.SplashTvPinkActivity">
             <intent-filter>
@@ -152,7 +152,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
+            android:label="${launcherAppLabel}"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:targetActivity=".ui.SplashTvPinkIllustrationActivity">
             <intent-filter>

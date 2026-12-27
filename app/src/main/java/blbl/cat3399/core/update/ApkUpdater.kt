@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 object ApkUpdater {
+    val isN1Build: Boolean get() = BuildConfig.APPLICATION_ID == "blbl.cat3399.n1"
     private const val RELEASES_PAGE = "https://github.com/mskkjxjs/blbl/releases"
     private const val RELEASE_DOWNLOAD_BASE_URL = "$RELEASES_PAGE/download"
     private const val RELEASES_API = "https://api.github.com/repos/mskkjxjs/blbl/releases"
@@ -102,6 +103,7 @@ object ApkUpdater {
     suspend fun fetchLatestUpdate(
         includeBeta: Boolean = BiliClient.prefs.includeBetaUpdates,
     ): RemoteUpdate {
+        check(!isN1Build) { "N1 专用版请通过 Hotinosin/blbl GitHub Releases 更新" }
         return withContext(Dispatchers.IO) {
             var lastError: Throwable? = null
             val maxAttempts = 3
@@ -222,6 +224,7 @@ object ApkUpdater {
         url: String,
         onProgress: (Progress) -> Unit,
     ): File {
+        check(!isN1Build) { "N1 专用版请通过 Hotinosin/blbl GitHub Releases 更新" }
         onProgress(Progress.Connecting)
 
         val dir = File(context.cacheDir, "test_update").apply { mkdirs() }

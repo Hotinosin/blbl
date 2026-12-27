@@ -51,12 +51,12 @@ jobs:
           trap 'rm -f keystore/release.keystore' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.keystore
           chmod +x gradlew
-          ./gradlew assembleRelease -PversionName="$VERSION_NAME" -PversionCode="$CODE"
+          ./gradlew assembleRelease -Pn1Build=true -PversionName="$VERSION_NAME" -PversionCode="$CODE"
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | grep -E '^package:|^sdkVersion:|^native-code:' || true
-          grep -q "name='blbl.cat3399'" <<< "$BADGING"
+          grep -q "name='blbl.cat3399.n1'" <<< "$BADGING"
           grep -q "versionCode='$CODE'" <<< "$BADGING"
           grep -q "versionName='$VERSION_NAME'" <<< "$BADGING"
           MIN_SDK="$(sed -n "s/^sdkVersion:'\([0-9]*\)'$/\1/p" <<< "$BADGING")"
@@ -83,4 +83,4 @@ jobs:
           gh release create "v${VERSION_NAME}-n1" dist/*.apk dist/SHA256SUMS \
             --title "blbl v${VERSION_NAME} - Nokia N1" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
-            --notes "Independent N1 build from Hotinosin/blbl; APK checked for Android API 25 and x86 compatibility. Independently signed; cannot upgrade an upstream-signed APK in place. Select AVC/H.264 in playback settings on N1. Actual device playback not yet verified."
+            --notes "Independent N1 build from Hotinosin/blbl; APK checked for Android API 25 and x86 compatibility. Independently signed with package blbl.cat3399.n1; installs alongside the original app. Update this build manually from Hotinosin/blbl Releases. Select AVC/H.264 in playback settings on N1. Actual device playback not yet verified."

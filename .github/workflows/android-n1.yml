@@ -1,0 +1,83 @@
+name: Android N1 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name (X.Y.Z)
+        default: '0.2.8'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  n1-release:
+    if: github.repository == 'Hotinosin/blbl' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Set up Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build signed APK
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          KEYSTORE_BASE64: ${{ secrets.N1_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.N1_RELEASE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.N1_RELEASE_PASSWORD }}
+          RELEASE_KEY_ALIAS: n1
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION_NAME" =~ ^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "Expected X.Y.Z, each component 0..99" >&2
+            exit 1
+          fi
+          CODE=$((1000000000 + BASH_REMATCH[1] * 10000000 + BASH_REMATCH[2] * 100000 + BASH_REMATCH[3] * 1000 + 999))
+          test -n "$KEYSTORE_BASE64"
+          test -n "$RELEASE_STORE_PASSWORD"
+          umask 077
+          mkdir -p keystore
+          trap 'rm -f keystore/release.keystore' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.keystore
+          chmod +x gradlew
+          ./gradlew assembleRelease -PversionName="$VERSION_NAME" -PversionCode="$CODE"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -E '^package:|^sdkVersion:|^native-code:' || true
+          grep -q "name='blbl.cat3399'" <<< "$BADGING"
+          grep -q "versionCode='$CODE'" <<< "$BADGING"
+          grep -q "versionName='$VERSION_NAME'" <<< "$BADGING"
+          MIN_SDK="$(sed -n "s/^sdkVersion:'\([0-9]*\)'$/\1/p" <<< "$BADGING")"
+          test -n "$MIN_SDK" && test "$MIN_SDK" -le 25
+          NATIVE="$(grep '^native-code:' <<< "$BADGING" || true)"
+          if [[ -n "$NATIVE" ]]; then
+            grep -Eq "'x86(_64)?'" <<< "$NATIVE"
+          fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --min-sdk-version 25 --print-certs "$APK"
+          mkdir -p dist
+          cp "$APK" "dist/blbl-${VERSION_NAME}-n1.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blbl-${{ inputs.version_name }}-n1
+          path: dist/
+          if-no-files-found: error
+      - name: Publish N1 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          gh release create "v${VERSION_NAME}-n1" dist/*.apk dist/SHA256SUMS \
+            --title "blbl v${VERSION_NAME} - Nokia N1" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --notes "Independent N1 build from Hotinosin/blbl; APK checked for Android API 25 and x86 compatibility. Independently signed; cannot upgrade an upstream-signed APK in place. Select AVC/H.264 in playback settings on N1. Actual device playback not yet verified."

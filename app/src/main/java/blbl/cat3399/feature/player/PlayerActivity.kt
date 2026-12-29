@@ -1,5 +1,7 @@
 @file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
+// ## [2026-12-29]
+// - Keep the N1 video window immersive independently of the app-wide fullscreen preference.
 package blbl.cat3399.feature.player
 
 import android.content.Intent
@@ -51,6 +53,7 @@ import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import blbl.cat3399.BlblApp
+import blbl.cat3399.BuildConfig
 import blbl.cat3399.R
 import blbl.cat3399.core.api.BiliApi
 import blbl.cat3399.core.api.BiliApiException
@@ -714,7 +717,7 @@ class PlayerActivity : BaseActivity() {
                 },
             )
         setContentView(binding.root)
-        Immersive.apply(this, prefs.fullscreenEnabled)
+        applyPlaybackSystemBars()
         PlayerUiMode.applyVideo(this, binding)
         ensureBottomBarConstraintSets()
 
@@ -1453,17 +1456,22 @@ class PlayerActivity : BaseActivity() {
         return PlayFetchResult(stream = primaryStream, playable = playable)
     }
 
+    private fun applyPlaybackSystemBars() {
+        Immersive.apply(this, BuildConfig.APPLICATION_ID == "blbl.cat3399.n1" || BiliClient.prefs.fullscreenEnabled)
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && directSeekKey != 0) endDirectSeek()
         if (exitTraceStartAtMs > 0L) {
             exitTraceLog("window:focus", "hasFocus=${if (hasFocus) 1 else 0}")
         }
-        if (hasFocus) Immersive.apply(this, BiliClient.prefs.fullscreenEnabled)
+        if (hasFocus) applyPlaybackSystemBars()
     }
 
     override fun onResume() {
         super.onResume()
+        applyPlaybackSystemBars()
         lastPlayWhenReadyBeforePause = null
         lastPositionBeforePauseMs = null
         PlayerOsdSizing.applyTheme(this)

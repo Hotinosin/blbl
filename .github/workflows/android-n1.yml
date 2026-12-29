@@ -1,3 +1,5 @@
+# ## [2026-12-29]
+# - Allow signed N1 builds to upload an artifact without publishing a release.
 name: Android N1 Release
 
 on:
@@ -8,6 +10,10 @@ on:
         default: '0.2.8'
         required: true
         type: string
+      publish:
+        description: Publish to GitHub Releases
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -75,6 +81,7 @@ jobs:
           path: dist/
           if-no-files-found: error
       - name: Publish N1 Release
+        if: inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
